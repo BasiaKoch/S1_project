@@ -32,9 +32,6 @@ dev = [
 # Add this so pytest *only* searches the tests/ folder.
 # This prevents pytest from walking your whole home directory
 # (which caused PermissionError before).
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-python_files = ["test_*.py"]
 
 # Package discovery — this is fine but here's the better version:
 [tool.setuptools]
