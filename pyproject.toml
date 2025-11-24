@@ -11,6 +11,8 @@ license = { file = "LICENSE" }
 authors = [
     { name = "Your Name", email = "crsid@cam.ac.uk" }
 ]
+requires-python = ">=3.9"
+
 dependencies = [
     "numpy>=1.20.0",
     "scipy>=1.7.0",
@@ -18,8 +20,24 @@ dependencies = [
     "matplotlib>=3.4.0",
     "iminuit>=2.0.0",
     "tqdm>=4.60.0",
+    "requests>=2.0.0",
 ]
-requires-python = ">=3.9"
 
+# Add this so "pip install -e '.[dev]'" actually installs pytest.
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+
+# Add this so pytest *only* searches the tests/ folder.
+# This prevents pytest from walking your whole home directory
+# (which caused PermissionError before).
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+
+# Package discovery — this is fine but here's the better version:
 [tool.setuptools]
 packages = ["s1_sol"]
+
+
