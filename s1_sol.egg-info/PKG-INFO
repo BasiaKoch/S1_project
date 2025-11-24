@@ -2,7 +2,7 @@ Metadata-Version: 2.4
 Name: s1_sol
 Version: 0.1.0
 Summary: Solution for the S1 coursework 2025/26
-Author-email: Your Name <crsid@cam.ac.uk>
+Author-email: Barbara Koch <bk489@cam.ac.uk>
 Requires-Python: >=3.9
 Description-Content-Type: text/markdown
 License-File: LICENSE
@@ -12,6 +12,9 @@ Requires-Dist: pandas>=1.3.0
 Requires-Dist: matplotlib>=3.4.0
 Requires-Dist: iminuit>=2.0.0
 Requires-Dist: tqdm>=4.60.0
+Requires-Dist: requests>=2.0.0
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
 Dynamic: license-file
 
 # S1: Statistical Methods for Data Intensive Science

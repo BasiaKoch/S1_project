@@ -9,7 +9,7 @@ description = "Solution for the S1 coursework 2025/26"
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [
-    { name = "Your Name", email = "crsid@cam.ac.uk" }
+    { name = "Barbara Koch", email = "bk489@cam.ac.uk" }
 ]
 requires-python = ">=3.9"
 

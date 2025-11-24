@@ -377,7 +377,7 @@ def plot_simultaneous_fit_with_bands(data_dict, params, errors,
     sigma_lo, sigma_hi = np.percentile(sigma_band, [16, 84], axis=0)
 
     # --- Plotting ---
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.8))
 
     # Left panel: μ_E - E0
     axes[0].errorbar(E0_vals, means - E0_vals, fmt='o', label='Data', capsize=3)
@@ -426,7 +426,7 @@ def plot_parameter_comparison(ls_params, ls_errors,
     x = np.arange(len(keys))
     dx = 0.20   # horizontal offset between methods
 
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, ax = plt.subplots(figsize=(6.4, 6.4))
 
     def vals(d): return [d[k] for k in keys]
     def errs(d): return [d[k] for k in keys]
@@ -571,7 +571,7 @@ def plot_bootstrap_comparison(ls_params, ls_errors,
     x = np.arange(len(keys))
     dx = 0.20  # horizontal offset per method
 
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, ax = plt.subplots(figsize=(6.4, 6.4))
 
     def vals(d): return [d[k] for k in keys]
     def errs(d): return [d[k] for k in keys]
