@@ -592,3 +592,82 @@ def bootstrap_ls_parameters(data_dict, n_boot=500, seed=123):
         np.array(b_bs),
         np.array(c_bs),
     )
+
+def plot_indiv_rescaled_with_fits_and_bands(
+    indiv_df,
+    lam, dE, a, b, c,
+    lam_bs, dE_bs, a_bs, b_bs, c_bs,
+    savepath="figs/Figure2.2.pdf"
+):
+    """
+    Figure 2.2:
+    Individual-MLE-based LS curves + bootstrap bands.
+    Same structure as Figure 1.4 but using:
+      - μ_indiv, σ_indiv, μ_err_indiv, σ_err_indiv
+      - LS fits to those individual MLEs
+      - bootstrap from the individual-MLE pipeline
+    """
+
+    E0 = indiv_df["E0"].values
+    mean_bias     = indiv_df["mu"] - E0
+    mean_bias_err = indiv_df["mu_err"]
+
+    sigma_rel     = indiv_df["sigma"] / E0
+    sigma_rel_err = indiv_df["sigma_err"] / E0
+
+    # Smooth grid
+    E0_smooth = np.linspace(E0.min(), E0.max(), 300)
+
+    # Central LS curves
+    mean_curve = (lam - 1) * E0_smooth + dE
+    sigma_curve = np.sqrt(
+        (a / np.sqrt(E0_smooth))**2 +
+        (b / E0_smooth)**2 + c**2
+    )
+
+    # Bootstrap bands (16th–84th percentiles)
+    mean_band_lo, mean_band_hi = [], []
+    sigma_band_lo, sigma_band_hi = [], []
+
+    for e in E0_smooth:
+        bias_samples = (lam_bs - 1) * e + dE_bs
+        width_samples = np.sqrt(
+            (a_bs / np.sqrt(e))**2 +
+            (b_bs / e)**2 + c_bs**2
+        )
+
+        mean_band_lo.append(np.percentile(bias_samples, 16))
+        mean_band_hi.append(np.percentile(bias_samples, 84))
+
+        sigma_band_lo.append(np.percentile(width_samples, 16))
+        sigma_band_hi.append(np.percentile(width_samples, 84))
+
+    # ---------- Plot ----------
+    fig, ax = plt.subplots(1, 2, figsize=(12.8, 4.8))
+
+    # Mean bias
+    ax[0].errorbar(E0, mean_bias, yerr=mean_bias_err, fmt="o")
+    ax[0].plot(E0_smooth, mean_curve, "r-")
+    ax[0].fill_between(E0_smooth, mean_band_lo, mean_band_hi,
+                       color="r", alpha=0.3)
+
+    ax[0].set_xlabel("$E_0$ [GeV]")
+    ax[0].set_ylabel("$\\hat{\\mu}_{\\rm indiv} - E_0$")
+    ax[0].set_title("Individual MLE: Mean Bias vs $E_0$")
+    ax[0].grid(alpha=0.3)
+
+    # Width
+    ax[1].errorbar(E0, sigma_rel, yerr=sigma_rel_err, fmt="o")
+    ax[1].plot(E0_smooth, sigma_curve, "r-")
+    ax[1].fill_between(E0_smooth, sigma_band_lo, sigma_band_hi,
+                       color="r", alpha=0.3)
+
+    ax[1].set_xlabel("$E_0$ [GeV]")
+    ax[1].set_ylabel("$\\hat{\\sigma}_{\\rm indiv} / E_0$")
+    ax[1].set_title("Individual MLE: Relative Width vs $E_0$")
+    ax[1].grid(alpha=0.3)
+
+    os.makedirs(os.path.dirname(savepath), exist_ok=True)
+    fig.savefig(savepath)
+
+    return fig, ax
