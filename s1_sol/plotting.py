@@ -3,6 +3,7 @@
 import os
 import numpy as np
 import matplotlib.pyplot as plt
+import pandas as pd
 
 
 def setup_plot_style():
@@ -107,138 +108,80 @@ def plot_sample_statistics(stats_df, savepath="figs/Figure1.3.pdf"):
 
 
 # ----------------------------------------------------------
-# 1. Bootstrap function for fitted curves
-# ----------------------------------------------------------
-def bootstrap_fit_results(e0_values, means, mean_errs, stds, std_errs,
-                          fit_mean_fn, fit_width_fn, n_boot=500):
-    
-    #empty lists to store the bootstrap results
-    lam_samples = []
-    delta_samples = []
-    a_samples = []
-    b_samples = []
-    c_samples = []
-
-    rng = np.random.default_rng(123)
-
-    for _ in range(n_boot):
-        #create a new bootstrap dataset 
-        # resample means + widths using Gaussian errors
-        means_bs = rng.normal(means, mean_errs)
-        stds_bs  = rng.normal(stds, std_errs)
-
-        # fit mean model
-        lam, delta, _, _ = fit_mean_fn(e0_values, means_bs, mean_errs)
-        lam_samples.append(lam)
-        delta_samples.append(delta)
-
-        # fit width model on the bootstap dataset 
-        a, b, c, _, _, _ = fit_width_fn(e0_values, stds_bs, std_errs)
-        #save the parameters 
-        a_samples.append(a)
-        b_samples.append(b)
-        c_samples.append(c)
-    #return all bootstrap distributions  -> 500loops
-    return (
-        np.array(lam_samples), np.array(delta_samples),
-        np.array(a_samples), np.array(b_samples), np.array(c_samples)
-    )
-
-
-# ----------------------------------------------------------
 # 2. Produce Figure 1.4
 # ----------------------------------------------------------
-def plot_rescaled_with_fits_and_bands(stats_df,
-                                      lambda_samp, delta_samp,
-                                      a_samp, b_samp, c_samp,
-                                      lam_samples, delta_samples,
-                                      a_samples, b_samples, c_samples,
-                                      savepath="figs/Figure1.4.pdf"):
+
+def plot_rescaled_with_fits_and_bands(
+    stats_df,
+    lam, dE, a, b, c,
+    lam_bs, dE_bs, a_bs, b_bs, c_bs,
+    savepath="figs/Figure1.4.pdf"
+):
+    """
+    Figure 1.4: LS (sample-statistics) curves + bootstrap bands.
+    """
 
     E0 = stats_df["E0"].values
-    
-    # rescaled data
-    mean_bias        = stats_df["mean"].values - E0
-    mean_bias_err    = stats_df["mean_err"].values
+    mean_bias     = stats_df["mean"] - E0
+    mean_bias_err = stats_df["mean_err"]
 
-    sigma_rel        = stats_df["std"].values / E0
-    sigma_rel_err    = stats_df["std_err"].values / E0
+    sigma_rel     = stats_df["std"] / E0
+    sigma_rel_err = stats_df["std_err"] / E0
 
-    # smooth x for curves
+    # Smooth grid
     E0_smooth = np.linspace(E0.min(), E0.max(), 300)
 
-    # fitted curves
-    mean_bias_curve = (lambda_samp - 1) * E0_smooth + delta_samp
-    sigma_rel_curve = np.sqrt(
-        (a_samp / np.sqrt(E0_smooth))**2 +
-        (b_samp / E0_smooth)**2 +
-        c_samp**2
+    # Central curves
+    mean_curve = (lam - 1) * E0_smooth + dE
+    sigma_curve = np.sqrt(
+        (a / np.sqrt(E0_smooth))**2 +
+        (b / E0_smooth)**2 + c**2
     )
 
-    # bootstrap bands
-    mean_bias_band_low = []
-    mean_bias_band_high = []
-    sigma_rel_band_low = []
-    sigma_rel_band_high = []
+    # Bootstrap bands
+    mean_band_lo, mean_band_hi = [], []
+    sigma_band_lo, sigma_band_hi = [], []
 
     for e in E0_smooth:
-        # evaluate bootstrap mean model
-        bias_samples = (lam_samples - 1) * e + delta_samples
-        mean_bias_band_low.append(np.percentile(bias_samples, 16))
-        mean_bias_band_high.append(np.percentile(bias_samples, 84))
-
-        # evaluate bootstrap width model
+        bias_samples = (lam_bs - 1) * e + dE_bs
         width_samples = np.sqrt(
-            (a_samples / np.sqrt(e))**2 +
-            (b_samples / e)**2 +
-            c_samples**2
+            (a_bs / np.sqrt(e))**2 +
+            (b_bs / e)**2 + c_bs**2
         )
-        sigma_rel_band_low.append(np.percentile(width_samples, 16))
-        sigma_rel_band_high.append(np.percentile(width_samples, 84))
 
-    # ------------------------------------------------------
-    # Plot
-    # ------------------------------------------------------
+        mean_band_lo.append(np.percentile(bias_samples, 16))
+        mean_band_hi.append(np.percentile(bias_samples, 84))
+
+        sigma_band_lo.append(np.percentile(width_samples, 16))
+        sigma_band_hi.append(np.percentile(width_samples, 84))
+
+    # --- Plot ---
     fig, ax = plt.subplots(1, 2, figsize=(12.8, 4.8))
 
-    # ------------------ LEFT: Mean Bias ------------------
-    ax[0].errorbar(E0, mean_bias, yerr=mean_bias_err, fmt='o', label="Data")
-    ax[0].plot(E0_smooth, mean_bias_curve, 'r-', label="Fit")
-
-    ax[0].fill_between(
-        E0_smooth, mean_bias_band_low, mean_bias_band_high,
-        color='r', alpha=0.3, label="±1σ band"
-    )
-
+    # Mean bias
+    ax[0].errorbar(E0, mean_bias, yerr=mean_bias_err, fmt="o")
+    ax[0].plot(E0_smooth, mean_curve, "r-")
+    ax[0].fill_between(E0_smooth, mean_band_lo, mean_band_hi,
+                       color="r", alpha=0.3)
     ax[0].set_xlabel("$E_0$ [GeV]")
-    ax[0].set_ylabel("$\\hat{\\mu} - E_0$ [GeV]")
+    ax[0].set_ylabel("$\\hat{\\mu} - E_0$")
     ax[0].set_title("Mean Bias vs $E_0$")
-    ax[0].grid(True, alpha=0.3)
-    ax[0].legend()
+    ax[0].grid(alpha=0.3)
 
-    # ------------------ RIGHT: Relative Width ------------------
-    ax[1].errorbar(E0, sigma_rel, yerr=sigma_rel_err, fmt='o', label="Data")
-    ax[1].plot(E0_smooth, sigma_rel_curve, 'r-', label="Fit")
-
-    ax[1].fill_between(
-        E0_smooth, sigma_rel_band_low, sigma_rel_band_high,
-        color='r', alpha=0.3, label="±1σ band"
-    )
-
+    # Width
+    ax[1].errorbar(E0, sigma_rel, yerr=sigma_rel_err, fmt="o")
+    ax[1].plot(E0_smooth, sigma_curve, "r-")
+    ax[1].fill_between(E0_smooth, sigma_band_lo, sigma_band_hi,
+                       color="r", alpha=0.3)
     ax[1].set_xlabel("$E_0$ [GeV]")
-    ax[1].set_ylabel("$\\hat{\\sigma}/E_0$")
+    ax[1].set_ylabel("$\\hat{\\sigma} / E_0$")
     ax[1].set_title("Relative Width vs $E_0$")
-    ax[1].grid(True, alpha=0.3)
-    ax[1].legend()
+    ax[1].grid(alpha=0.3)
 
-    fig.tight_layout()
-    save_dir = os.path.dirname(savepath)
-    if save_dir:
-        os.makedirs(save_dir, exist_ok=True)
+    os.makedirs(os.path.dirname(savepath), exist_ok=True)
     fig.savefig(savepath)
 
     return fig, ax
-
 
 def plot_individual_fits_overlaid(data_dict, indiv_fits_df, savepath='figs/Figure2.1.pdf'):
     """
@@ -309,105 +252,79 @@ def plot_individual_fits_overlaid(data_dict, indiv_fits_df, savepath='figs/Figur
 
     return fig, ax
 
-
-def plot_simultaneous_fit_with_bands(data_dict, params, errors,
-                                      boot_lb, boot_dE, boot_a, boot_b, boot_c,
-                                      savepath="figs/Figure3.1.pdf"):
+def plot_simultaneous_fit_with_bands(
+    data_dict, params, errors,
+    boot_lb, boot_dE, boot_a, boot_b, boot_c,
+    savepath="figs/Figure3.1.pdf"
+):
     """
-    Plot simultaneous fit curves with bootstrap error bands (Figure 3.1)
-
-    Parameters
-    ----------
-    data_dict : dict
-        Dictionary mapping E0 -> array of E measurements
-    params : dict
-        Fitted parameters {'lb', 'dE', 'a', 'b', 'c'}
-    errors : dict
-        Parameter uncertainties {'lb', 'dE', 'a', 'b', 'c'}
-    boot_lb, boot_dE, boot_a, boot_b, boot_c : np.ndarray
-        Bootstrap samples for each parameter (length n_boot)
-    savepath : str
-        Path to save the figure
-
-    Returns
-    -------
-    fig, axes : matplotlib Figure and array of Axes
+    Figure 3.1: Simultaneous MLE fit with bootstrap error bands.
     """
 
-    # Extract central values
     lam = params["lb"]
-    delta = params["dE"]
+    dE = params["dE"]
     a = params["a"]
     b = params["b"]
     c = params["c"]
 
-    # Get E0 values and compute sample statistics
     E0_vals = np.array(sorted(data_dict.keys()))
     means = np.array([np.mean(data_dict[e0]) for e0 in E0_vals])
-    stds = np.array([np.std(data_dict[e0], ddof=1) for e0 in E0_vals])
+    stds  = np.array([np.std(data_dict[e0], ddof=1) for e0 in E0_vals])
 
-    # Smooth x-axis for curves
     E0_smooth = np.linspace(E0_vals.min(), E0_vals.max(), 300)
 
-    # --- Central fitted curves ---
-    mu_fit = lam * E0_smooth + delta
-    sigma_fit = E0_smooth * np.sqrt((a/np.sqrt(E0_smooth))**2 + (b/E0_smooth)**2 + c**2)
+    # Central model
+    mu_cent = lam * E0_smooth + dE
+    sig_cent = E0_smooth * np.sqrt(
+        (a/np.sqrt(E0_smooth))**2 + (b/E0_smooth)**2 + c**2
+    )
 
-    # Rescaled for plotting
-    mu_rescaled = mu_fit - E0_smooth
-    sigma_rescaled = sigma_fit / E0_smooth
+    # Bootstrap bands
+    mu_band  = []
+    sig_band = []
 
-    # --- Bootstrap bands ---
-    n_boot = len(boot_lb)
-    mu_band = np.zeros((n_boot, len(E0_smooth)))
-    sigma_band = np.zeros((n_boot, len(E0_smooth)))
-
-    for k in range(n_boot):
-        mu_k = boot_lb[k] * E0_smooth + boot_dE[k]
-        mu_band[k] = mu_k - E0_smooth
-
-        sigma_k = E0_smooth * np.sqrt(
-            (boot_a[k]/np.sqrt(E0_smooth))**2 +
-            (boot_b[k]/E0_smooth)**2 +
-            boot_c[k]**2
+    for i in range(len(boot_lb)):
+        mu_i = boot_lb[i] * E0_smooth + boot_dE[i]
+        sig_i = E0_smooth * np.sqrt(
+            (boot_a[i]/np.sqrt(E0_smooth))**2 +
+            (boot_b[i]/E0_smooth)**2 +
+            boot_c[i]**2
         )
-        sigma_band[k] = sigma_k / E0_smooth
+        mu_band.append(mu_i - E0_smooth)
+        sig_band.append(sig_i / E0_smooth)
+
+    mu_band = np.vstack(mu_band)
+    sig_band = np.vstack(sig_band)
 
     mu_lo, mu_hi = np.percentile(mu_band, [16, 84], axis=0)
-    sigma_lo, sigma_hi = np.percentile(sigma_band, [16, 84], axis=0)
+    sig_lo, sig_hi = np.percentile(sig_band, [16, 84], axis=0)
 
-    # --- Plotting ---
-    fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.8))
+    # --- Plot ---
+    fig, ax = plt.subplots(1, 2, figsize=(12.8,4.8))
 
-    # Left panel: μ_E - E0
-    axes[0].errorbar(E0_vals, means - E0_vals, fmt='o', label='Data', capsize=3)
-    axes[0].plot(E0_smooth, mu_rescaled, 'r-', lw=2, label='Fit')
-    axes[0].fill_between(E0_smooth, mu_lo, mu_hi, color='r', alpha=0.3, label='±1σ band')
-    axes[0].set_xlabel(r'$E_0$ [GeV]')
-    axes[0].set_ylabel(r'$\mu_E - E_0$ [GeV]')
-    axes[0].set_title('Simultaneous Fit: Mean Bias')
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3)
+    # μ(E0) − E0
+    ax[0].errorbar(E0_vals, means - E0_vals, fmt="o", capsize=3)
+    ax[0].plot(E0_smooth, mu_cent - E0_smooth, "r-")
+    ax[0].fill_between(E0_smooth, mu_lo, mu_hi, color="r", alpha=0.3)
+    ax[0].set_xlabel("$E_0$")
+    ax[0].set_ylabel("$\\mu_E - E_0$")
+    ax[0].set_title("Simultaneous Fit: Mean Bias")
+    ax[0].grid(alpha=0.3)
 
-    # Right panel: σ_E / E0
-    axes[1].errorbar(E0_vals, stds / E0_vals, fmt='o', label='Data', capsize=3)
-    axes[1].plot(E0_smooth, sigma_rescaled, 'r-', lw=2, label='Fit')
-    axes[1].fill_between(E0_smooth, sigma_lo, sigma_hi, color='r', alpha=0.3, label='±1σ band')
-    axes[1].set_xlabel(r'$E_0$ [GeV]')
-    axes[1].set_ylabel(r'$\sigma_E / E_0$')
-    axes[1].set_title('Simultaneous Fit: Relative Width')
-    axes[1].legend()
-    axes[1].grid(True, alpha=0.3)
+    # σ(E0) / E0
+    ax[1].errorbar(E0_vals, stds / E0_vals, fmt="o", capsize=3)
+    ax[1].plot(E0_smooth, sig_cent / E0_smooth, "r-")
+    ax[1].fill_between(E0_smooth, sig_lo, sig_hi, color="r", alpha=0.3)
+    ax[1].set_xlabel("$E_0$")
+    ax[1].set_ylabel("$\\sigma_E / E_0$")
+    ax[1].set_title("Simultaneous Fit: Relative Width")
+    ax[1].grid(alpha=0.3)
 
-    fig.tight_layout()
-
-    # Save
-    save_dir = os.path.dirname(savepath)
-    if save_dir:
-        os.makedirs(save_dir, exist_ok=True)
+    os.makedirs(os.path.dirname(savepath), exist_ok=True)
     fig.savefig(savepath)
 
-    return fig, axes
+    return fig, ax
+
 
 
 def plot_parameter_comparison(ls_params, ls_errors,
@@ -625,3 +542,53 @@ def plot_bootstrap_comparison(ls_params, ls_errors,
     fig.savefig(savepath, bbox_inches="tight")
 
     return fig, ax
+
+#////
+def bootstrap_ls_parameters(data_dict, n_boot=500, seed=123):
+    """
+    Bootstrap LS parameters by resampling raw data .
+
+    Returns:
+      lam_bs, dE_bs, a_bs, b_bs, c_bs
+      each is np.ndarray of length n_boot
+    """
+    from s1_sol.statistics import compute_sample_stats, fit_mean_model_least_squares, fit_width_model_least_squares
+
+    rng = np.random.default_rng(seed)
+
+    lam_bs = []
+    dE_bs  = []
+    a_bs   = []
+    b_bs   = []
+    c_bs   = []
+
+    for _ in range(n_boot):
+
+        # 1) non-parametric bootstrap
+        boot = {e0: rng.choice(arr, size=len(arr), replace=True)
+                for e0, arr in data_dict.items()}
+
+        # 2) recompute sample stats
+        stats = compute_sample_stats(boot)
+
+        # 3) LS fits
+        lam, dE, _, _ = fit_mean_model_least_squares(
+            stats["E0"], stats["mean"], stats["mean_err"]
+        )
+        a, b, c, _, _, _ = fit_width_model_least_squares(
+            stats["E0"], stats["std"], stats["std_err"]
+        )
+
+        lam_bs.append(lam)
+        dE_bs.append(dE)
+        a_bs.append(a)
+        b_bs.append(b)
+        c_bs.append(c)
+
+    return (
+        np.array(lam_bs),
+        np.array(dE_bs),
+        np.array(a_bs),
+        np.array(b_bs),
+        np.array(c_bs),
+    )
