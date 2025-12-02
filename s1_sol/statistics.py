@@ -1,5 +1,3 @@
-"""Sample statistics + least-squares fit functions"""
-
 import numpy as np
 import pandas as pd
 from iminuit import Minuit
@@ -8,14 +6,7 @@ from iminuit.cost import LeastSquares
 from s1_sol.models import mean_energy_model, width_energy_model
 
 
-# ============================================================
-# 1. Compute sample statistics
-# ============================================================
-
-def compute_sample_stats(data_dict):
-    """
-    Compute sample mean, sample std, and their uncertainties.
-    """
+def compute_sample_stats(data_dict): #sample mean, sample std, and their uncertainties
     results = []
 
     for e0 in sorted(data_dict.keys()):
@@ -39,24 +30,16 @@ def compute_sample_stats(data_dict):
 
     return pd.DataFrame(results)
 
-
-# ============================================================
-# 2. Fit mean-energy model: μ = λ E0 + Δ
 # ============================================================
 
 def fit_mean_model_least_squares(e0_values, means, mean_errors):
-    """
-    Weighted least-squares fit for μ(E0) = λE0 + Δ.
-    Uses iminuit + LeastSquares (as required).
-    """
-
-    # Define chi-square cost function
+    # chi-square cost function
     ls = LeastSquares(e0_values, means, mean_errors, mean_energy_model)
 
     # Initial guesses
     m = Minuit(ls, lam=1.0, delta=0.0)
 
-    # Run minimization
+    # minimization
     m.migrad()
 
     # Extract fit parameters and uncertainties
@@ -67,24 +50,15 @@ def fit_mean_model_least_squares(e0_values, means, mean_errors):
 
     return lam_fit, delta_fit, lam_err, delta_err
 
-
-# ============================================================
-# 3. Fit width model:
-#     (σ/E0)^2 = (a/√E0)^2 + (b/E0)^2 + c^2
 # ============================================================
 
 def fit_width_model_least_squares(e0_values, stds, std_errors):
-    """
-    Fit the calorimeter-style width model using iminuit least squares.
-    """
 
-    # Define chi-square cost function
-    ls = LeastSquares(e0_values, stds, std_errors, width_energy_model)
+    ls = LeastSquares(e0_values, stds, std_errors, width_energy_model)     # chi-square cost function
 
-    # Initial guesses for parameters
-    m = Minuit(ls, a=0.5, b=0.1, c=0.01)
+    m = Minuit(ls, a=0.5, b=0.1, c=0.01) # Initial guesses
 
-    # Physical limits: a, b, c >= 0 (all represent positive physical quantities)
+    # Physical limits: a, b, c >= 0
     m.limits["a"] = (0, None)
     m.limits["b"] = (0, None)
     m.limits["c"] = (0, None)

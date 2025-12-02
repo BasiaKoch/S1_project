@@ -70,17 +70,9 @@ from scipy.stats import norm
 import numpy as np
 
 
-def fit_simultaneous_all_energies(data_dict, initial_params=None):
-    """
-    Simultaneous unbinned MLE fit of all parameters
-    {lb, dE, a, b, c} to all energies at once.
+def fit_simultaneous_all_energies(data_dict, initial_params=None): #Simultaneous unbinned MLE fit of all parameters
 
-    Matches the style and best practices used by Matt Kenzie.
-    """
-
-    # ------------------------------------------------------------
-    # Default starting values (reasonable, stable)
-    # ------------------------------------------------------------
+    # Default starting values 
     if initial_params is None:
         initial_params = dict(
             lb=1.0,
@@ -90,9 +82,8 @@ def fit_simultaneous_all_energies(data_dict, initial_params=None):
             c=0.05,
         )
 
-    # ------------------------------------------------------------
-    # Define negative log-likelihood
-    # ------------------------------------------------------------
+    #  negative log-likelihood
+    
     def nll(lb, dE, a, b, c):
 
         if a <= 0 or b <= 0 or c <= 0:
@@ -114,10 +105,7 @@ def fit_simultaneous_all_energies(data_dict, initial_params=None):
 
         return total
 
-    # ------------------------------------------------------------
-    # Minimize using Minuit
-    # ------------------------------------------------------------
-    m = Minuit(nll, **initial_params)
+    m = Minuit(nll, **initial_params) #minimizing using minuit
     m.errordef = Minuit.LIKELIHOOD
 
     # Physical constraints
