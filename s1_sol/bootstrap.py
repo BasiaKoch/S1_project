@@ -4,10 +4,7 @@ from s1_sol.fitting import fit_individual_energies, fit_simultaneous_all_energie
 
 
 def bootstrap_all_methods(data_dict, n_bootstrap=2500, seed=123, show_progress=True):
-    """
-    Non-parametric bootstrap of all three analysis methods.
-    Follows Kenzie's Lecture 20 resampling style exactly.
-    """
+    
 
     rng = np.random.default_rng(seed)
 
@@ -23,15 +20,9 @@ def bootstrap_all_methods(data_dict, n_bootstrap=2500, seed=123, show_progress=T
 
     for i in iterator:
 
-        # ---------------------------------------
-        # 1. Bootstrap sample (Kenzie style)
-        # ---------------------------------------
         boot = {e0: rng.choice(arr, size=len(arr), replace=True)
                 for e0, arr in data_dict.items()}
 
-        # ---------------------------------------
-        # 2A. Sample-based LS
-        # ---------------------------------------
         stats_bs = compute_sample_stats(boot)
 
         lam_ls, dE_ls, _, _ = fit_mean_model_least_squares(
@@ -52,9 +43,6 @@ def bootstrap_all_methods(data_dict, n_bootstrap=2500, seed=123, show_progress=T
         boot_ls["b"][i]  = b_ls
         boot_ls["c"][i]  = c_ls
 
-        # ---------------------------------------
-        # 2B. Individual-energy MLE → LS
-        # ---------------------------------------
         indiv = fit_individual_energies(boot)
 
         lam_ind, dE_ind, _, _ = fit_mean_model_least_squares(
@@ -71,9 +59,6 @@ def bootstrap_all_methods(data_dict, n_bootstrap=2500, seed=123, show_progress=T
         boot_ind["b"][i]  = b_ind
         boot_ind["c"][i]  = c_ind
 
-        # ---------------------------------------
-        # 2C. Simultaneous unbinned MLE
-        # ---------------------------------------
         params_sim, _, _ = fit_simultaneous_all_energies(boot)
 
         boot_sim["lb"][i] = params_sim["lb"]

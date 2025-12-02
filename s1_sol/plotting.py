@@ -18,6 +18,7 @@ def setup_plot_style():
     plt.rcParams['axes.titlesize'] = 12
     plt.rcParams['legend.fontsize'] = 9
 
+# -------------- 1.1 --------------------
 
 def plot_residuals_total(df):
 
@@ -33,6 +34,7 @@ def plot_residuals_total(df):
 
     return fig, ax #return the figure and axes objects
 
+# -------------- 1.2 --------------------
 
 def plot_residuals_by_energy(data_dict):
 
@@ -53,26 +55,15 @@ def plot_residuals_by_energy(data_dict):
 
     return fig, ax
 
+
+# -------------- 1.3 --------------------
+
 def plot_sample_statistics(stats_df, savepath="figs/Figure1.3.pdf"):
-    """
-    Plot sample means and standard deviations vs E0 (Figure 1.3)
-    using the sample statistics computed earlier.
-
-    Parameters
-    ----------
-    stats_df : pd.DataFrame
-        DataFrame with columns: E0, mean, mean_err, std, std_err
-
-    Returns
-    -------
-    fig, axes : matplotlib Figure and array of Axes
-    """
-
+   
     fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.8))
 
-    # ---------------------------------------------------------
+    
     # Left subplot: sample mean vs E0
-    # ---------------------------------------------------------
     axes[0].errorbar(
         stats_df['E0'], stats_df['mean'],
         yerr=stats_df['mean_err'],
@@ -83,9 +74,7 @@ def plot_sample_statistics(stats_df, savepath="figs/Figure1.3.pdf"):
     axes[0].set_title("Sample Means vs True Energy")
     axes[0].grid(True, alpha=0.3)
 
-    # ---------------------------------------------------------
     # Right subplot: sample std dev vs E0
-    # ---------------------------------------------------------
     axes[1].errorbar(
         stats_df['E0'], stats_df['std'],
         yerr=stats_df['std_err'],
@@ -107,9 +96,8 @@ def plot_sample_statistics(stats_df, savepath="figs/Figure1.3.pdf"):
     return fig, axes
 
 
-# ----------------------------------------------------------
-# 2. Produce Figure 1.4
-# ----------------------------------------------------------
+
+#  --------------1.4---------------------
 
 def plot_rescaled_with_fits_and_bands(
     stats_df,
@@ -117,9 +105,6 @@ def plot_rescaled_with_fits_and_bands(
     lam_bs, dE_bs, a_bs, b_bs, c_bs,
     savepath="figs/Figure1.4.pdf"
 ):
-    """
-    Figure 1.4: LS (sample-statistics) curves + bootstrap bands.
-    """
 
     E0 = stats_df["E0"].values
     mean_bias     = stats_df["mean"] - E0
@@ -183,23 +168,11 @@ def plot_rescaled_with_fits_and_bands(
 
     return fig, ax
 
+# ------------------------2.1 -------------------------------
+
 def plot_individual_fits_overlaid(data_dict, indiv_fits_df, savepath='figs/Figure2.1.pdf'):
-    """
-    Plot individual normal fits overlaid on residual histograms (Figure 2.1)
+#    Plot individual normal fits overlaid on residual histograms (Figure 2.1)
 
-    Parameters
-    ----------
-    data_dict : dict
-        Dictionary mapping E0 -> array of E measurements
-    indiv_fits_df : pd.DataFrame
-        Results from fit_individual_energies with columns: E0, mu, sigma
-    savepath : str
-        Path to save the figure
-
-    Returns
-    -------
-    fig, axes : matplotlib Figure and Axes
-    """
     from scipy.stats import norm
 
     fig, ax = plt.subplots(1, 2, figsize=(12.8, 4.8))
@@ -251,6 +224,93 @@ def plot_individual_fits_overlaid(data_dict, indiv_fits_df, savepath='figs/Figur
     fig.savefig(savepath)
 
     return fig, ax
+
+# ---------------- 2.2 ---------------------
+
+
+def plot_indiv_rescaled_with_fits_and_bands(
+    indiv_df,
+    lam, dE, a, b, c,
+    lam_bs, dE_bs, a_bs, b_bs, c_bs,
+    savepath="figs/Figure2.2.pdf"
+):
+    """
+    Figure 2.2:
+    Individual-MLE-based LS curves + bootstrap bands.
+    Same structure as Figure 1.4 but using:
+      - μ_indiv, σ_indiv, μ_err_indiv, σ_err_indiv
+      - LS fits to those individual MLEs
+      - bootstrap from the individual-MLE pipeline
+    """
+
+    E0 = indiv_df["E0"].values
+    mean_bias     = indiv_df["mu"] - E0
+    mean_bias_err = indiv_df["mu_err"]
+
+    sigma_rel     = indiv_df["sigma"] / E0
+    sigma_rel_err = indiv_df["sigma_err"] / E0
+
+    # Smooth grid
+    E0_smooth = np.linspace(E0.min(), E0.max(), 300)
+
+    # Central LS curves
+    mean_curve = (lam - 1) * E0_smooth + dE
+    sigma_curve = np.sqrt(
+        (a / np.sqrt(E0_smooth))**2 +
+        (b / E0_smooth)**2 + c**2
+    )
+
+    # Bootstrap bands (16th–84th percentiles)
+    mean_band_lo, mean_band_hi = [], []
+    sigma_band_lo, sigma_band_hi = [], []
+
+    for e in E0_smooth:
+        bias_samples = (lam_bs - 1) * e + dE_bs
+        width_samples = np.sqrt(
+            (a_bs / np.sqrt(e))**2 +
+            (b_bs / e)**2 + c_bs**2
+        )
+
+        mean_band_lo.append(np.percentile(bias_samples, 16))
+        mean_band_hi.append(np.percentile(bias_samples, 84))
+
+        sigma_band_lo.append(np.percentile(width_samples, 16))
+        sigma_band_hi.append(np.percentile(width_samples, 84))
+
+# --- Plot ---
+
+    fig, ax = plt.subplots(1, 2, figsize=(12.8, 4.8))
+
+    # Mean bias
+    ax[0].errorbar(E0, mean_bias, yerr=mean_bias_err, fmt="o")
+    ax[0].plot(E0_smooth, mean_curve, "r-")
+    ax[0].fill_between(E0_smooth, mean_band_lo, mean_band_hi,
+                       color="r", alpha=0.3)
+
+    ax[0].set_xlabel("$E_0$ [GeV]")
+    ax[0].set_ylabel("$\\hat{\\mu}_{\\rm indiv} - E_0$")
+    ax[0].set_title("Individual MLE: Mean Bias vs $E_0$")
+    ax[0].grid(alpha=0.3)
+
+    # Width
+    ax[1].errorbar(E0, sigma_rel, yerr=sigma_rel_err, fmt="o")
+    ax[1].plot(E0_smooth, sigma_curve, "r-")
+    ax[1].fill_between(E0_smooth, sigma_band_lo, sigma_band_hi,
+                       color="r", alpha=0.3)
+
+    ax[1].set_xlabel("$E_0$ [GeV]")
+    ax[1].set_ylabel("$\\hat{\\sigma}_{\\rm indiv} / E_0$")
+    ax[1].set_title("Individual MLE: Relative Width vs $E_0$")
+    ax[1].grid(alpha=0.3)
+
+    os.makedirs(os.path.dirname(savepath), exist_ok=True)
+    fig.savefig(savepath)
+
+    return fig, ax
+
+
+
+# ---------------- 3.1 ---------------------
 
 def plot_simultaneous_fit_with_bands(
     data_dict, params, errors,
@@ -325,7 +385,7 @@ def plot_simultaneous_fit_with_bands(
 
     return fig, ax
 
-
+# ---------------- 3.2 ---------------------
 
 def plot_parameter_comparison(ls_params, ls_errors,
                               indiv_params, indiv_errors,
@@ -387,38 +447,29 @@ def plot_parameter_comparison(ls_params, ls_errors,
     return fig, ax
 
 
-####4.1
-
-
+#---------------- 4.1 ---------------------
 
 
 def plot_bootstrap_histograms(boot_ls, boot_ind, boot_sim,
                               savepath="figs/Figure4.1.pdf"):
-    """
-    Figure 4.1:
-      For each parameter {lb, dE, a, b, c} plot histograms of
-      the bootstrap distributions for all three methods.
-
-    Parameters
-    ----------
-    boot_ls, boot_ind, boot_sim : dict
-        Output of bootstrap_all_methods. Each maps
-        "lb", "dE", "a", "b", "c" -> 1D np.ndarray of length n_boot.
-    savepath : str
-        Where to save the figure.
-    """
-
+    
     keys    = ["lb", "dE", "a", "b", "c"]
     labels  = [r"$\lambda$", r"$\Delta$", "a", "b", "c"]
 
-    # Use 2x3 layout as specified in instructions
-    fig, axes = plt.subplots(2, 3, figsize=(19.2, 9.6))
+    # Higher DPI + same layout
+    fig, axes = plt.subplots(2, 3, figsize=(19.2, 9.6), dpi=150)
 
-    # Hide the upper-right subplot (position [0,2])
+    # Hide unused subplot
     axes[0, 2].set_visible(False)
 
-    # Map parameters to subplot positions: (0,0), (0,1), (1,0), (1,1), (1,2)
     positions = [(0, 0), (0, 1), (1, 0), (1, 1), (1, 2)]
+
+    # Stronger, clearer colours
+    colors = {
+        "ls":  "#1f77b4",   # deep blue
+        "ind": "#d62728",   # red
+        "sim": "#2ca02c",   # green
+    }
 
     for i, (k, lab) in enumerate(zip(keys, labels)):
         row, col = positions[i]
@@ -431,56 +482,44 @@ def plot_bootstrap_histograms(boot_ls, boot_ind, boot_sim,
         all_vals = np.concatenate([vals_ls, vals_ind, vals_sim])
         bins = np.linspace(all_vals.min(), all_vals.max(), 40)
 
+        # Thicker, more visible lines + slight alpha for visibility
         ax.hist(vals_ls,  bins=bins, histtype="step", density=True,
-                color="C0", label="Sample LS", linewidth=1.5)
+                color=colors["ls"], label="Sample LS",
+                linewidth=2.0, alpha=0.9)
         ax.hist(vals_ind, bins=bins, histtype="step", density=True,
-                color="C1", label="Individual MLE", linewidth=1.5)
+                color=colors["ind"], label="Individual MLE",
+                linewidth=2.0, alpha=0.9)
         ax.hist(vals_sim, bins=bins, histtype="step", density=True,
-                color="C2", label="Simultaneous MLE", linewidth=1.5)
+                color=colors["sim"], label="Simultaneous MLE",
+                linewidth=2.0, alpha=0.9)
 
-        ax.set_xlabel(lab, fontsize=12)
-        ax.grid(alpha=0.3)
+        ax.set_xlabel(lab, fontsize=13)
+        ax.grid(alpha=0.25)
 
         if i == 0:
-            ax.set_ylabel("Density", fontsize=12)
+            ax.set_ylabel("Density", fontsize=13)
 
-    # Add legend to the last subplot
-    axes[1, 2].legend(loc="best", fontsize=10)
+    # Legend in the last subplot (same place)
+    axes[1, 2].legend(loc="best", fontsize=11, frameon=False)
 
     fig.tight_layout()
+
     save_dir = os.path.dirname(savepath)
     if save_dir:
         os.makedirs(save_dir, exist_ok=True)
-    fig.savefig(savepath, bbox_inches="tight")
 
+    fig.savefig(savepath, bbox_inches="tight")
     return fig, axes
 
 
 
-#4.2
+#---------------- 4.2 ---------------------
 
 def plot_bootstrap_comparison(ls_params, ls_errors,
                               indiv_params, indiv_errors,
                               sim_params, sim_errors,
                               boot_ls, boot_ind, boot_sim,
                               savepath="figs/Figure4.2.pdf"):
-    """
-    Figure 4.2:
-      Same style as Figure 3.2, but overlay:
-        - original estimates + errors (parts 1–3)
-        - bootstrap mean ± std from part 4.
-
-    Parameters
-    ----------
-    ls_params, ls_errors : dict
-        Sample LS central values and 1σ errors {"lb","dE","a","b","c"}.
-    indiv_params, indiv_errors : dict
-        Individual MLE → LS results.
-    sim_params, sim_errors : dict
-        Simultaneous MLE results.
-    boot_ls, boot_ind, boot_sim : dict
-        Output of bootstrap_all_methods.
-    """
 
     keys    = ["lb", "dE", "a", "b", "c"]
     labels  = [r"$\lambda$", r"$\Delta$", "a", "b", "c"]
@@ -540,134 +579,5 @@ def plot_bootstrap_comparison(ls_params, ls_errors,
 
     os.makedirs(os.path.dirname(savepath), exist_ok=True)
     fig.savefig(savepath, bbox_inches="tight")
-
-    return fig, ax
-
-#////
-def bootstrap_ls_parameters(data_dict, n_boot=500, seed=123):
-    """
-    Bootstrap LS parameters by resampling raw data .
-
-    Returns:
-      lam_bs, dE_bs, a_bs, b_bs, c_bs
-      each is np.ndarray of length n_boot
-    """
-    from s1_sol.statistics import compute_sample_stats, fit_mean_model_least_squares, fit_width_model_least_squares
-
-    rng = np.random.default_rng(seed)
-
-    lam_bs = []
-    dE_bs  = []
-    a_bs   = []
-    b_bs   = []
-    c_bs   = []
-
-    for _ in range(n_boot):
-
-        # 1) non-parametric bootstrap
-        boot = {e0: rng.choice(arr, size=len(arr), replace=True)
-                for e0, arr in data_dict.items()}
-
-        # 2) recompute sample stats
-        stats = compute_sample_stats(boot)
-
-        # 3) LS fits
-        lam, dE, _, _ = fit_mean_model_least_squares(
-            stats["E0"], stats["mean"], stats["mean_err"]
-        )
-        a, b, c, _, _, _ = fit_width_model_least_squares(
-            stats["E0"], stats["std"], stats["std_err"]
-        )
-
-        lam_bs.append(lam)
-        dE_bs.append(dE)
-        a_bs.append(a)
-        b_bs.append(b)
-        c_bs.append(c)
-
-    return (
-        np.array(lam_bs),
-        np.array(dE_bs),
-        np.array(a_bs),
-        np.array(b_bs),
-        np.array(c_bs),
-    )
-
-def plot_indiv_rescaled_with_fits_and_bands(
-    indiv_df,
-    lam, dE, a, b, c,
-    lam_bs, dE_bs, a_bs, b_bs, c_bs,
-    savepath="figs/Figure2.2.pdf"
-):
-    """
-    Figure 2.2:
-    Individual-MLE-based LS curves + bootstrap bands.
-    Same structure as Figure 1.4 but using:
-      - μ_indiv, σ_indiv, μ_err_indiv, σ_err_indiv
-      - LS fits to those individual MLEs
-      - bootstrap from the individual-MLE pipeline
-    """
-
-    E0 = indiv_df["E0"].values
-    mean_bias     = indiv_df["mu"] - E0
-    mean_bias_err = indiv_df["mu_err"]
-
-    sigma_rel     = indiv_df["sigma"] / E0
-    sigma_rel_err = indiv_df["sigma_err"] / E0
-
-    # Smooth grid
-    E0_smooth = np.linspace(E0.min(), E0.max(), 300)
-
-    # Central LS curves
-    mean_curve = (lam - 1) * E0_smooth + dE
-    sigma_curve = np.sqrt(
-        (a / np.sqrt(E0_smooth))**2 +
-        (b / E0_smooth)**2 + c**2
-    )
-
-    # Bootstrap bands (16th–84th percentiles)
-    mean_band_lo, mean_band_hi = [], []
-    sigma_band_lo, sigma_band_hi = [], []
-
-    for e in E0_smooth:
-        bias_samples = (lam_bs - 1) * e + dE_bs
-        width_samples = np.sqrt(
-            (a_bs / np.sqrt(e))**2 +
-            (b_bs / e)**2 + c_bs**2
-        )
-
-        mean_band_lo.append(np.percentile(bias_samples, 16))
-        mean_band_hi.append(np.percentile(bias_samples, 84))
-
-        sigma_band_lo.append(np.percentile(width_samples, 16))
-        sigma_band_hi.append(np.percentile(width_samples, 84))
-
-    # ---------- Plot ----------
-    fig, ax = plt.subplots(1, 2, figsize=(12.8, 4.8))
-
-    # Mean bias
-    ax[0].errorbar(E0, mean_bias, yerr=mean_bias_err, fmt="o")
-    ax[0].plot(E0_smooth, mean_curve, "r-")
-    ax[0].fill_between(E0_smooth, mean_band_lo, mean_band_hi,
-                       color="r", alpha=0.3)
-
-    ax[0].set_xlabel("$E_0$ [GeV]")
-    ax[0].set_ylabel("$\\hat{\\mu}_{\\rm indiv} - E_0$")
-    ax[0].set_title("Individual MLE: Mean Bias vs $E_0$")
-    ax[0].grid(alpha=0.3)
-
-    # Width
-    ax[1].errorbar(E0, sigma_rel, yerr=sigma_rel_err, fmt="o")
-    ax[1].plot(E0_smooth, sigma_curve, "r-")
-    ax[1].fill_between(E0_smooth, sigma_band_lo, sigma_band_hi,
-                       color="r", alpha=0.3)
-
-    ax[1].set_xlabel("$E_0$ [GeV]")
-    ax[1].set_ylabel("$\\hat{\\sigma}_{\\rm indiv} / E_0$")
-    ax[1].set_title("Individual MLE: Relative Width vs $E_0$")
-    ax[1].grid(alpha=0.3)
-
-    os.makedirs(os.path.dirname(savepath), exist_ok=True)
-    fig.savefig(savepath)
 
     return fig, ax
