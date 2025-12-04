@@ -392,10 +392,6 @@ def plot_parameter_comparison(ls_params, ls_errors,
                               sim_params, sim_errors,
                               savepath="figs/Figure3.2.pdf"):
 
-    import numpy as np
-    import matplotlib.pyplot as plt
-    import os
-
     # Parameters must appear in consistent order
     keys = ["lb", "dE", "a", "b", "c"]
     display = [r"$\lambda$", r"$\Delta$", "a", "b", "c"]

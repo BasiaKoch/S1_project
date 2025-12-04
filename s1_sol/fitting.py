@@ -23,8 +23,6 @@ def fit_normal_mle(data, initial_mu=None, initial_sigma=None):
     m = Minuit(nll, mu=initial_mu, sigma=initial_sigma)
     m.errordef = Minuit.LIKELIHOOD
 
-    # sigma must be > 0
-    m.limits["sigma"] = (1e-12, None)
 
     m.migrad()
     m.hesse()
@@ -65,10 +63,6 @@ def fit_individual_energies(data_dict):
 
     return pd.DataFrame(rows)
 
-from iminuit import Minuit
-from scipy.stats import norm
-import numpy as np
-
 
 def fit_simultaneous_all_energies(data_dict, initial_params=None): #Simultaneous unbinned MLE fit of all parameters
 
@@ -86,6 +80,7 @@ def fit_simultaneous_all_energies(data_dict, initial_params=None): #Simultaneous
     
     def nll(lb, dE, a, b, c):
 
+        # Constrain a, b, c to be positive for physical interpretability
         if a <= 0 or b <= 0 or c <= 0:
             return np.inf
 
@@ -108,10 +103,7 @@ def fit_simultaneous_all_energies(data_dict, initial_params=None): #Simultaneous
     m = Minuit(nll, **initial_params) #minimizing using minuit
     m.errordef = Minuit.LIKELIHOOD
 
-    # Physical constraints
-    m.limits["a"] = (1e-12, None)
-    m.limits["b"] = (1e-12, None)
-    m.limits["c"] = (1e-12, None)
+  
 
     m.migrad()
     m.hesse()

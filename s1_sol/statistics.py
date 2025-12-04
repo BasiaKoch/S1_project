@@ -42,6 +42,9 @@ def fit_mean_model_least_squares(e0_values, means, mean_errors):
     # minimization
     m.migrad()
 
+    if not m.valid:
+        print("WARNING: mean model least squares fit may not have converged.")
+
     # Extract fit parameters and uncertainties
     lam_fit   = m.values["lam"]
     delta_fit = m.values["delta"]
@@ -58,12 +61,15 @@ def fit_width_model_least_squares(e0_values, stds, std_errors):
 
     m = Minuit(ls, a=0.5, b=0.1, c=0.01) # Initial guesses
 
-    # Physical limits: a, b, c >= 0
+    # Constrain a, b, c to be positive for physical interpretability
     m.limits["a"] = (0, None)
     m.limits["b"] = (0, None)
     m.limits["c"] = (0, None)
 
     m.migrad()
+
+    if not m.valid:
+        print("WARNING: width model least squares fit may not have converged.")
 
     # Extract best-fit parameters
     a_fit = m.values["a"]
@@ -76,3 +82,6 @@ def fit_width_model_least_squares(e0_values, stds, std_errors):
     c_err = m.errors["c"]
 
     return a_fit, b_fit, c_fit, a_err, b_err, c_err
+
+
+ 
