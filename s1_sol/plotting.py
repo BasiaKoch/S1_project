@@ -144,7 +144,7 @@ def plot_rescaled_with_fits_and_bands(
     fig, ax = plt.subplots(1, 2, figsize=(12.8, 4.8))
 
     # Mean bias
-    ax[0].errorbar(E0, mean_bias, yerr=mean_bias_err, fmt="o")
+    ax[0].plot(E0, mean_bias, "o")
     ax[0].plot(E0_smooth, mean_curve, "r-")
     ax[0].fill_between(E0_smooth, mean_band_lo, mean_band_hi,
                        color="r", alpha=0.3)
@@ -154,7 +154,7 @@ def plot_rescaled_with_fits_and_bands(
     ax[0].grid(alpha=0.3)
 
     # Width
-    ax[1].errorbar(E0, sigma_rel, yerr=sigma_rel_err, fmt="o")
+    ax[1].plot(E0, sigma_rel, "o")
     ax[1].plot(E0_smooth, sigma_curve, "r-")
     ax[1].fill_between(E0_smooth, sigma_band_lo, sigma_band_hi,
                        color="r", alpha=0.3)
@@ -282,7 +282,7 @@ def plot_indiv_rescaled_with_fits_and_bands(
     fig, ax = plt.subplots(1, 2, figsize=(12.8, 4.8))
 
     # Mean bias
-    ax[0].errorbar(E0, mean_bias, yerr=mean_bias_err, fmt="o")
+    ax[0].plot(E0, mean_bias, "o")
     ax[0].plot(E0_smooth, mean_curve, "r-")
     ax[0].fill_between(E0_smooth, mean_band_lo, mean_band_hi,
                        color="r", alpha=0.3)
@@ -293,7 +293,7 @@ def plot_indiv_rescaled_with_fits_and_bands(
     ax[0].grid(alpha=0.3)
 
     # Width
-    ax[1].errorbar(E0, sigma_rel, yerr=sigma_rel_err, fmt="o")
+    ax[1].plot(E0, sigma_rel, "o")
     ax[1].plot(E0_smooth, sigma_curve, "r-")
     ax[1].fill_between(E0_smooth, sigma_band_lo, sigma_band_hi,
                        color="r", alpha=0.3)
@@ -363,7 +363,7 @@ def plot_simultaneous_fit_with_bands(
     fig, ax = plt.subplots(1, 2, figsize=(12.8,4.8))
 
     # μ(E0) − E0
-    ax[0].errorbar(E0_vals, means - E0_vals, fmt="o", capsize=3)
+    ax[0].plot(E0_vals, means - E0_vals, "o")
     ax[0].plot(E0_smooth, mu_cent - E0_smooth, "r-")
     ax[0].fill_between(E0_smooth, mu_lo, mu_hi, color="r", alpha=0.3)
     ax[0].set_xlabel("$E_0$")
@@ -372,7 +372,7 @@ def plot_simultaneous_fit_with_bands(
     ax[0].grid(alpha=0.3)
 
     # σ(E0) / E0
-    ax[1].errorbar(E0_vals, stds / E0_vals, fmt="o", capsize=3)
+    ax[1].plot(E0_vals, stds / E0_vals, "o")
     ax[1].plot(E0_smooth, sig_cent / E0_smooth, "r-")
     ax[1].fill_between(E0_smooth, sig_lo, sig_hi, color="r", alpha=0.3)
     ax[1].set_xlabel("$E_0$")
