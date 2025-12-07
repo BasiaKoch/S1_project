@@ -391,56 +391,123 @@ def plot_parameter_comparison(ls_params, ls_errors,
                               indiv_params, indiv_errors,
                               sim_params, sim_errors,
                               savepath="figs/Figure3.2.pdf"):
+    """
+    Compare parameter estimates with parameters on x-axis.
+    Each parameter has its own y-axis scale. Methods shown as different colors.
+    """
 
-    # Parameters must appear in consistent order
+    # Parameters and their display names
     keys = ["lb", "dE", "a", "b", "c"]
-    display = [r"$\lambda$", r"$\Delta$", "a", "b", "c"]
+    display = [r"$\lambda$", r"$\Delta$", r"$a$", r"$b$", r"$c$"]
 
-    x = np.arange(len(keys))
-    dx = 0.20   # horizontal offset between methods
+    # Method colors (colorblind-friendly)
+    method_colors = ["#0072B2", "#D55E00", "#009E73"]  # Blue, Orange, Green
+    method_labels = ["Sample LS", "Individual MLE", "Simultaneous MLE"]
+    method_markers = ["o", "s", "^"]  # Circle, Square, Triangle
 
-    fig, ax = plt.subplots(figsize=(6.4, 6.4))
+    # X-axis positions for parameters
+    x_params = np.arange(len(keys))
 
-    def vals(d): return [d[k] for k in keys]
-    def errs(d): return [d[k] for k in keys]
+    # Horizontal offset for methods at each parameter
+    dx = 0.2
 
-    # --- Sample LS ---
-    ax.errorbar(
-        x - dx,
-        vals(ls_params),
-        yerr=errs(ls_errors),
-        fmt="o", color="C0", capsize=4, label="Sample LS"
-    )
+    # Create figure
+    fig, ax_base = plt.subplots(figsize=(14, 6))
 
-    # --- Individual MLE ---
-    ax.errorbar(
-        x,
-        vals(indiv_params),
-        yerr=errs(indiv_errors),
-        fmt="o", color="C1", capsize=4, label="Individual MLE"
-    )
+    # Plot each parameter with its own y-axis
+    for i, (key, label) in enumerate(zip(keys, display)):
+        # Create new y-axis (or use base for first parameter)
+        if i == 0:
+            ax = ax_base
+        else:
+            ax = ax_base.twinx()
+            # Offset the spine for parameters beyond the second
+            if i >= 2:
+                ax.spines['right'].set_position(('outward', 60 * (i - 1)))
 
-    # --- Simultaneous MLE ---
-    ax.errorbar(
-        x + dx,
-        vals(sim_params),
-        yerr=errs(sim_errors),
-        fmt="o", color="C2", capsize=4, label="Simultaneous MLE"
-    )
+        # Get values for this parameter from all methods
+        values = [ls_params[key], indiv_params[key], sim_params[key]]
+        errors = [ls_errors[key], indiv_errors[key], sim_errors[key]]
 
-    # Cosmetics
-    ax.set_xticks(x)
-    ax.set_xticklabels(display, fontsize=12)
-    ax.set_ylabel("Parameter value", fontsize=12)
-    ax.set_title("Comparison of Parameter Estimates", fontsize=14)
-    ax.grid(axis="y", alpha=0.3)
-    ax.legend()
+        # Plot each method at this parameter position
+        for j, (val, err, color, marker, method) in enumerate(
+            zip(values, errors, method_colors, method_markers, method_labels)
+        ):
+            x_offset = (j - 1) * dx  # Center around parameter position
+            ax.errorbar(
+                x_params[i] + x_offset, val, yerr=err,
+                fmt=marker, color=color,
+                markersize=10, capsize=5,
+                linewidth=2.5, elinewidth=2,
+                markeredgewidth=2, markeredgecolor='white',
+                label=method if i == 0 else None,  # Only label once
+                zorder=10
+            )
+
+        # Y-axis formatting - each parameter gets its own scale
+        ax.set_ylabel(label, fontsize=14, fontweight='bold', rotation=0,
+                     labelpad=20, va='center')
+        ax.tick_params(axis='y', labelsize=10)
+
+        # Set y-limits with appropriate padding
+        all_vals = values
+        all_errs = errors
+        y_min = min(all_vals) - max(all_errs) * 3.5
+        y_max = max(all_vals) + max(all_errs) * 3.5
+        ax.set_ylim(y_min, y_max)
+
+        # Position y-axis for this parameter
+        if i == 0:
+            # First parameter: left y-axis
+            ax.yaxis.set_label_position('left')
+            ax.yaxis.tick_left()
+            ax.spines['left'].set_linewidth(2)
+        elif i == 1:
+            # Second parameter: right y-axis
+            ax.yaxis.set_label_position('right')
+            ax.yaxis.tick_right()
+            ax.spines['right'].set_linewidth(2)
+        else:
+            # Additional parameters: offset right axes
+            ax.yaxis.set_label_position('right')
+            ax.yaxis.tick_right()
+            ax.spines['right'].set_linewidth(2)
+
+        # Add subtle background shading for this parameter's region
+        ax_base.axvspan(i - 0.4, i + 0.4, alpha=0.03, color='gray', zorder=0)
+
+    # X-axis formatting (only on base axis)
+    ax_base.set_xticks(x_params)
+    ax_base.set_xticklabels(display, fontsize=13, fontweight='bold')
+    ax_base.set_xlabel("Parameter", fontsize=13, fontweight='bold')
+    ax_base.set_xlim(-0.6, len(keys) - 0.4)
+
+    # Add vertical separators between parameters
+    for i in range(1, len(keys)):
+        ax_base.axvline(x=i - 0.5, color='gray', linestyle='--',
+                       linewidth=1, alpha=0.3, zorder=1)
+
+    # Grid
+    ax_base.grid(True, axis='x', alpha=0.2, linestyle='-', zorder=0)
+    ax_base.set_axisbelow(True)
+
+    # Title
+    ax_base.set_title("Parameter Estimates Across Methods\n(Each parameter has independent y-axis scale)",
+                      fontsize=14, fontweight='bold', pad=20)
+
+    # Legend for methods
+    ax_base.legend(loc='upper center', bbox_to_anchor=(0.5, -0.12),
+                  ncol=3, fontsize=11, framealpha=0.95, edgecolor='black',
+                  title='Estimation Method', title_fontsize=12)
+
+    # Adjust layout to accommodate right-side spines
+    plt.subplots_adjust(right=0.82, bottom=0.15)
 
     # Save
     os.makedirs(os.path.dirname(savepath), exist_ok=True)
-    fig.savefig(savepath, bbox_inches="tight")
+    fig.savefig(savepath, bbox_inches="tight", dpi=300)
 
-    return fig, ax
+    return fig, ax_base
 
 
 #---------------- 4.1 ---------------------
@@ -516,17 +583,17 @@ def plot_bootstrap_comparison(ls_params, ls_errors,
                               sim_params, sim_errors,
                               boot_ls, boot_ind, boot_sim,
                               savepath="figs/Figure4.2.pdf"):
+    """
+    Compare original vs bootstrap estimates with parameters on x-axis.
+    Each parameter has its own y-axis scale.
+    """
 
-    keys    = ["lb", "dE", "a", "b", "c"]
-    labels  = [r"$\lambda$", r"$\Delta$", "a", "b", "c"]
+    keys = ["lb", "dE", "a", "b", "c"]
+    labels = [r"$\lambda$", r"$\Delta$", r"$a$", r"$b$", r"$c$"]
 
-    x = np.arange(len(keys))
-    dx = 0.20  # horizontal offset per method
-
-    fig, ax = plt.subplots(figsize=(6.4, 6.4))
-
-    def vals(d): return [d[k] for k in keys]
-    def errs(d): return [d[k] for k in keys]
+    # Method colors
+    method_colors = ["#0072B2", "#D55E00", "#009E73"]  # Blue, Orange, Green
+    method_labels = ["Sample LS", "Individual MLE", "Simultaneous MLE"]
 
     # Bootstrap means + stds
     def boot_stats(boot_dict):
@@ -534,46 +601,141 @@ def plot_bootstrap_comparison(ls_params, ls_errors,
         stds  = [np.std(boot_dict[k], ddof=1) for k in keys]
         return means, stds
 
-    ls_boot_mean,   ls_boot_std   = boot_stats(boot_ls)
-    ind_boot_mean,  ind_boot_std  = boot_stats(boot_ind)
-    sim_boot_mean,  sim_boot_std  = boot_stats(boot_sim)
+    ls_boot_mean, ls_boot_std = boot_stats(boot_ls)
+    ind_boot_mean, ind_boot_std = boot_stats(boot_ind)
+    sim_boot_mean, sim_boot_std = boot_stats(boot_sim)
 
-    # ---------------- Sample LS ----------------
-    x_ls = x - dx
-    ax.errorbar(x_ls, vals(ls_params), yerr=errs(ls_errors),
-                fmt="o", color="C0", capsize=4,
-                label="Sample LS (orig)")
-    ax.errorbar(x_ls, ls_boot_mean, yerr=ls_boot_std,
-                fmt="^", color="C0", capsize=4, alpha=0.8,
-                label="Sample LS (boot)")
+    # X-axis positions for parameters
+    x_params = np.arange(len(keys))
 
-    # ---------------- Individual MLE ----------------
-    x_ind = x
-    ax.errorbar(x_ind, vals(indiv_params), yerr=errs(indiv_errors),
-                fmt="o", color="C1", capsize=4,
-                label="Individual MLE (orig)")
-    ax.errorbar(x_ind, ind_boot_mean, yerr=ind_boot_std,
-                fmt="^", color="C1", capsize=4, alpha=0.8,
-                label="Individual MLE (boot)")
+    # Create figure
+    fig, ax_base = plt.subplots(figsize=(14, 6))
 
-    # ---------------- Simultaneous MLE ----------------
-    x_sim = x + dx
-    ax.errorbar(x_sim, vals(sim_params), yerr=errs(sim_errors),
-                fmt="o", color="C2", capsize=4,
-                label="Simultaneous MLE (orig)")
-    ax.errorbar(x_sim, sim_boot_mean, yerr=sim_boot_std,
-                fmt="^", color="C2", capsize=4, alpha=0.8,
-                label="Simultaneous MLE (boot)")
+    # Offset for original vs bootstrap within each method
+    dx_method = 0.15  # spacing between methods
+    dx_type = 0.05    # spacing between original and bootstrap
 
-    # Cosmetics
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=12)
-    ax.set_ylabel("Parameter value", fontsize=12)
-    ax.set_title("Parameter Estimates: Original vs Bootstrap", fontsize=14)
-    ax.grid(axis="y", alpha=0.3)
-    ax.legend(ncol=2, fontsize=9)
+    # Plot each parameter with its own y-axis
+    for i, (key, label) in enumerate(zip(keys, labels)):
+        # Create new y-axis (or use base for first parameter)
+        if i == 0:
+            ax = ax_base
+        else:
+            ax = ax_base.twinx()
+            # Offset the spine for parameters beyond the second
+            if i >= 2:
+                ax.spines['right'].set_position(('outward', 60 * (i - 1)))
 
+        # Original estimates for all methods
+        orig_vals = [ls_params[key], indiv_params[key], sim_params[key]]
+        orig_errs = [ls_errors[key], indiv_errors[key], sim_errors[key]]
+
+        # Bootstrap estimates for all methods
+        boot_vals = [ls_boot_mean[i], ind_boot_mean[i], sim_boot_mean[i]]
+        boot_errs = [ls_boot_std[i], ind_boot_std[i], sim_boot_std[i]]
+
+        # Plot each method (original and bootstrap)
+        for j, (orig_val, orig_err, boot_val, boot_err, color, method) in enumerate(
+            zip(orig_vals, orig_errs, boot_vals, boot_errs, method_colors, method_labels)
+        ):
+            # Calculate x-positions
+            # Methods spread out: -0.3, 0, +0.3
+            # Within each method: original slightly left, bootstrap slightly right
+            x_center = x_params[i] + (j - 1) * dx_method
+            x_orig = x_center - dx_type
+            x_boot = x_center + dx_type
+
+            # Plot original (circle)
+            ax.errorbar(
+                x_orig, orig_val, yerr=orig_err,
+                fmt='o', color=color,
+                markersize=9, capsize=4,
+                linewidth=2, elinewidth=1.5,
+                markeredgewidth=1.5, markeredgecolor='white',
+                label=f'{method}' if i == 0 else None,
+                zorder=10
+            )
+
+            # Plot bootstrap (triangle)
+            ax.errorbar(
+                x_boot, boot_val, yerr=boot_err,
+                fmt='^', color=color,
+                markersize=9, capsize=4,
+                linewidth=2, elinewidth=1.5,
+                alpha=0.7,
+                markeredgewidth=1.5, markeredgecolor='white',
+                label=f'{method} (Bootstrap)' if i == 0 else None,
+                zorder=9
+            )
+
+        # Y-axis formatting - each parameter gets its own scale
+        ax.set_ylabel(label, fontsize=14, fontweight='bold', rotation=0,
+                     labelpad=20, va='center')
+        ax.tick_params(axis='y', labelsize=10)
+
+        # Set y-limits
+        all_vals = orig_vals + boot_vals
+        all_errs = orig_errs + boot_errs
+        y_min = min(all_vals) - max(all_errs) * 3.5
+        y_max = max(all_vals) + max(all_errs) * 3.5
+        ax.set_ylim(y_min, y_max)
+
+        # Position y-axis
+        if i == 0:
+            ax.yaxis.set_label_position('left')
+            ax.yaxis.tick_left()
+            ax.spines['left'].set_linewidth(2)
+        elif i == 1:
+            ax.yaxis.set_label_position('right')
+            ax.yaxis.tick_right()
+            ax.spines['right'].set_linewidth(2)
+        else:
+            ax.yaxis.set_label_position('right')
+            ax.yaxis.tick_right()
+            ax.spines['right'].set_linewidth(2)
+
+        # Add subtle background shading
+        ax_base.axvspan(i - 0.45, i + 0.45, alpha=0.03, color='gray', zorder=0)
+
+    # X-axis formatting
+    ax_base.set_xticks(x_params)
+    ax_base.set_xticklabels(labels, fontsize=13, fontweight='bold')
+    ax_base.set_xlabel("Parameter", fontsize=13, fontweight='bold')
+    ax_base.set_xlim(-0.65, len(keys) - 0.35)
+
+    # Add vertical separators between parameters
+    for i in range(1, len(keys)):
+        ax_base.axvline(x=i - 0.5, color='gray', linestyle='--',
+                       linewidth=1, alpha=0.3, zorder=1)
+
+    # Grid
+    ax_base.grid(True, axis='x', alpha=0.2, linestyle='-', zorder=0)
+    ax_base.set_axisbelow(True)
+
+    # Title
+    ax_base.set_title("Original vs Bootstrap Parameter Estimates\n(Each parameter has independent y-axis scale)",
+                     fontsize=14, fontweight='bold', pad=20)
+
+    # Legend - split into two rows for clarity
+    handles, labels_leg = ax_base.get_legend_handles_labels()
+
+    # Reorder: first 3 are Hessian, next 3 are Bootstrap
+    from matplotlib.lines import Line2D
+
+    # Create compact legend
+    legend_elements = handles
+    ax_base.legend(handles=legend_elements,
+                  loc='upper center', bbox_to_anchor=(0.5, -0.12),
+                  ncol=3, fontsize=9.5, framealpha=0.95, edgecolor='black',
+                  columnspacing=1.0, handletextpad=0.5)
+
+    # Adjust layout
+    plt.subplots_adjust(right=0.82, bottom=0.18)
+
+    # Save
     os.makedirs(os.path.dirname(savepath), exist_ok=True)
-    fig.savefig(savepath, bbox_inches="tight")
+    fig.savefig(savepath, bbox_inches="tight", dpi=300)
 
-    return fig, ax
+    return fig, ax_base
+
+

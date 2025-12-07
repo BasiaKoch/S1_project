@@ -3,11 +3,6 @@ from scipy.stats import norm
 from iminuit import Minuit
 
 def fit_normal_mle(data, initial_mu=None, initial_sigma=None):
-    """
-    Unbinned normal MLE for a single E0 point.
-    Matches the iminuit usage in Matt Kenzie's lectures.
-    """
-
     # Initial guesses
     if initial_mu is None:
         initial_mu = float(np.mean(data))
@@ -42,11 +37,6 @@ def fit_normal_mle(data, initial_mu=None, initial_sigma=None):
 import pandas as pd
 
 def fit_individual_energies(data_dict):
-    """
-    Fit a normal distribution to each energy point (E0) separately
-    using unbinned MLE.
-    """
-
     rows = []
 
     for e0 in sorted(data_dict.keys()):
