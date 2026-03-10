@@ -1,8 +1,3 @@
-# S1 Coursework: Photon Detector Calibration Analysis
-
-**Author:** Barbara Koch (bk489@cam.ac.uk)
-**Course:** MPhil Data Intensive Science, Statistical Methods (S1)
-**Academic Year:** 2025/26
 
 ## Overview
 
